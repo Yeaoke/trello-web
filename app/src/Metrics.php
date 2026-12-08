@@ -7,14 +7,6 @@ namespace App;
 use Prometheus\CollectorRegistry;
 use Prometheus\Storage\APCng;
 
-/**
- * Единая точка доступа к метрикам приложения.
- *
- * Метрики включаются только вместе со стеком мониторинга (APP_METRICS_ENABLED=1
- * задаётся в compose.monitoring.yaml). В базовом окружении все методы — no-op,
- * поэтому код приложения (например, index.php) можно инструментировать, не думая,
- * запущен ли сейчас Prometheus.
- */
 final class Metrics
 {
     private static ?CollectorRegistry $registry = null;
@@ -28,20 +20,9 @@ final class Metrics
 
     public static function registry(): CollectorRegistry
     {
-        // APCng — хранилище в общей памяти APCu, общей для всех воркеров php-fpm
-        // (зачем оно вообще нужно — см. комментарий в docker/php/Dockerfile).
-        // Точность 6 знаков: суммы гистограмм хранятся как целые числа, и при
-        // точности по умолчанию (3, т.е. миллисекунды) быстрые запросы округлялись бы в ноль.
-        // Стандартную метрику php_info отключаем — она бы перезаписывалась на каждый запрос
         return self::$registry ??= new CollectorRegistry(new APCng(decimalPrecision: 6), false);
     }
 
-    /**
-     * Бизнес-метрика: сколько записей создали пользователи.
-     * Технические метрики (RPS, ошибки, latency) говорят, жив ли сервис; бизнес-метрики —
-     * делает ли он то, ради чего существует. «Ошибок нет, но записи перестали создаваться» —
-     * поломка, которую видно только так.
-     */
     public static function noteCreated(): void
     {
         self::safely(static function (): void {
@@ -51,7 +32,6 @@ final class Metrics
         });
     }
 
-    /** Оба исхода экспортируются с нуля, даже если попыток записи ещё не было. */
     public static function initializeNoteWrites(): void
     {
         self::safely(static function (): void {

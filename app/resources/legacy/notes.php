@@ -50,8 +50,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     }
 }
 
-// ------------------------------------------------------------------------------------------ //
-
 $notes = \App\Models\Note::query()->where("user_id", (int) (getenv("DEMO_USER_ID") ?: 1))->orderByDesc('note_id')->get();
 
 $pgError = null;
