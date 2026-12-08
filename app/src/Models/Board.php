@@ -18,15 +18,13 @@ final class Board extends Model {
         'description',
         'owner_user_id',
         'is_public',
-        'is_archived',
-        'color',
+        'theme',
     ];
 
     protected $casts = [
         'board_id'         => 'int',
         'owner_user_id'    => 'int',
         'is_public'        => 'bool',
-        'is_archived'      => 'bool',
         'created_datetime' => 'datetime',
         'updated_datetime' => 'datetime',
     ];

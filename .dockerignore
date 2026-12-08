@@ -1,0 +1,7 @@
+.git
+.env
+.env.*
+app/.env
+app/vendor
+app/storage
+*.zip

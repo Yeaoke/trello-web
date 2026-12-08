@@ -18,14 +18,12 @@ final class BoardColumn extends Model {
         'ordinal_position',
         'title',
         'color',
-        'wip_limit',
     ];
 
     protected $casts = [
         'column_id'        => 'int',
         'board_id'         => 'int',
         'ordinal_position' => 'int',
-        'wip_limit'        => 'int',
     ];
 
     public function board(): BelongsTo {

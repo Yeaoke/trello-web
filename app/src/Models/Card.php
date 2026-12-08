@@ -24,7 +24,7 @@ final class Card extends Model {
         'priority',
         'is_archived',
         'is_completed',
-        'due_datetime',
+        'due_date', 'label',
     ];
 
     protected $casts = [
@@ -37,7 +37,7 @@ final class Card extends Model {
         'priority'         => 'int',
         'is_archived'      => 'bool',
         'is_completed'     => 'bool',
-        'due_datetime'     => 'datetime',
+        'due_date'     => 'datetime',
         'created_datetime' => 'datetime',
         'updated_datetime' => 'datetime',
     ];

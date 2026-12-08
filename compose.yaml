@@ -1,60 +1,64 @@
+name: trello-web
+
 services:
   db:
     image: postgres:18-alpine
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    ports:
-    - 127.0.0.1:${DB_HOST_PORT:-5432}:5432
+      POSTGRES_DB: ${POSTGRES_DB:-webl}
+      POSTGRES_USER: ${POSTGRES_USER:-webl}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-webl_dev_password}
     volumes:
-    - pgdata:/var/lib/postgresql
+      - pgdata:/var/lib/postgresql
     healthcheck:
-      test:
-      - CMD-SHELL
-      - pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
       timeout: 3s
-      retries: 5
-      start_period: 10s
+      retries: 20
     restart: unless-stopped
+
   app:
     build:
-      context: ./docker/php
-      network: host
-      args:
-        UID: ${UID:-1000}
-        GID: ${GID:-1000}
-    user: ${UID:-1000}:${GID:-1000}
-    command: php -S 0.0.0.0:8080 -t public public/router.php
-    working_dir: /var/www/html
+      context: .
+      dockerfile: docker/php/Dockerfile
     environment:
       DB_HOST: db
-      DB_PORT: '5432'
-      DB_NAME: ${POSTGRES_DB}
-      DB_USER: ${POSTGRES_USER}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_PORT: "5432"
+      DB_NAME: ${POSTGRES_DB:-webl}
+      DB_USER: ${POSTGRES_USER:-webl}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-webl_dev_password}
       APP_ENV: ${APP_ENV:-local}
       APP_KEY: ${APP_KEY:-}
+      APP_SECURE_COOKIE: ${APP_SECURE_COOKIE:-0}
+      ENABLE_DEMO_NOTES: ${ENABLE_DEMO_NOTES:-0}
       DEMO_USER_ID: ${DEMO_USER_ID:-1}
     volumes:
-    - ./app:/var/www/html
-    - ./docker/php/php.ini:/usr/local/etc/php/conf.d/zz-dev.ini:ro
-    ports:
-    - 127.0.0.1:${APP_PORT:-8080}:8080
+      - sessions:/var/lib/sortix/sessions
     depends_on:
       db:
         condition: service_healthy
     healthcheck:
-      test:
-      - CMD
-      - php
-      - -r
-      - 'exit(@file_get_contents(''http://127.0.0.1:8080/'') === false ? 1 : 0);'
-      interval: 10s
+      test: ["CMD-SHELL", "SCRIPT_NAME=/ping SCRIPT_FILENAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong"]
+      interval: 3s
       timeout: 3s
-      retries: 5
-      start_period: 15s
+      retries: 30
     restart: unless-stopped
+
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    ports:
+      - "127.0.0.1:${APP_PORT:-8090}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/health.php"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
 volumes:
-  pgdata: null
+  pgdata:
+  sessions:

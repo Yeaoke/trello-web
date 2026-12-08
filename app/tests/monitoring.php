@@ -35,17 +35,17 @@ $errors = metric('app_note_write_operations_total', '{outcome="error"}');
 $created = metric('app_notes_created_total');
 check(request('/')[0] === 200, 'index is not healthy');
 check(request('/metrics.php')[0] === 404, 'metrics exposed on public port');
-check(request('/', ['title' => '', 'content' => ''])[0] === 422, 'validation status');
+check(request('/notes', ['title' => '', 'content' => ''])[0] === 422, 'validation status');
 check(metric('app_note_write_operations_total', '{outcome="error"}') === $errors, 'validation counted as write failure');
 try {
-    check(request('/', ['title' => $marker, 'content' => 'ok'])[0] === 302, 'success redirect');
+    check(request('/notes', ['title' => $marker, 'content' => 'ok'])[0] === 302, 'success redirect');
     check(metric('app_note_write_operations_total', '{outcome="success"}') === $success + 1, 'success count');
     check(metric('app_notes_created_total') === $created + 1, 'created count');
     check($db->table('notes')->where('title', $marker)->count() === 1, 'note not persisted');
     // Marker is generated locally from hex only, never taken from user input.
     $db->unprepared("CREATE FUNCTION $function() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN IF NEW.title = '$marker' THEN RAISE EXCEPTION 'monitoring test rejection'; END IF; RETURN NEW; END \$\$");
     $db->unprepared("CREATE TRIGGER $trigger BEFORE INSERT ON notes FOR EACH ROW EXECUTE FUNCTION $function()");
-    check(request('/', ['title' => $marker, 'content' => 'fail'])[0] === 302, 'failure must reproduce hidden HTTP 302');
+    check(request('/notes', ['title' => $marker, 'content' => 'fail'])[0] === 302, 'failure must reproduce hidden HTTP 302');
     check(request('/health.php')[0] === 200, 'SELECT 1 should remain healthy');
     check(metric('app_note_write_operations_total', '{outcome="error"}') === $errors + 1, 'error count');
     check(metric('app_note_write_operations_total', '{outcome="success"}') === $success + 1, 'failed insert counted as success');
@@ -53,7 +53,7 @@ try {
     check(metric('app_note_write_duration_seconds_count', '{outcome="error"}') >= 1, 'error histogram');
     check($db->table('notes')->where('title', $marker)->count() === 1, 'rejected note persisted');
     $db->unprepared("DROP TRIGGER $trigger ON notes");
-    check(request('/', ['title' => $marker, 'content' => 'recovered'])[0] === 302, 'recovery redirect');
+    check(request('/notes', ['title' => $marker, 'content' => 'recovered'])[0] === 302, 'recovery redirect');
     check(metric('app_note_write_operations_total', '{outcome="success"}') === $success + 2, 'recovery count');
     check($db->table('notes')->where('title', $marker)->count() === 2, 'recovery persistence');
     echo "PASS: success, validation, hidden INSERT failure, histogram, recovery, private metrics endpoint\n";
