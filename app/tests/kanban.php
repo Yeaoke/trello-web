@@ -69,6 +69,10 @@ try {
     $team->call('session');
     $memberId = $team->call('register', $credentials + ['email' => $teamEmail, 'name' => 'Member'])['user']['user_id'];
 
+    $sample = $owner->call('boards', ['title' => 'Example', 'theme' => 'violet', 'example' => true])['id'];
+    verify(count($owner->call("boards/$sample")['cards']) > 0, 'Example cards are missing.');
+    $owner->call("boards/$sample/board-delete", []);
+
     $board = $owner->call('boards', ['title' => 'Smoke board', 'theme' => 'violet', 'example' => false])['id'];
     $route = 'boards/' . $board;
     $detail = $owner->call($route);

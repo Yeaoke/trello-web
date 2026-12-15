@@ -1,10 +1,9 @@
 .DEFAULT_GOAL := help
 
-MON = docker compose -f compose.yaml -f compose.monitoring.yaml
-.PHONY: help init build up down ps logs setup migrate migrate-status test sh psql mon-up mon-check mon-reload pg-monitoring seed-demo
+.PHONY: help init build up down ps logs setup migrate migrate-status test sh psql
 
 help:
-	@echo "make up | down | ps | logs | test | mon-up | mon-check"
+	@echo "make up | down | ps | logs | test"
 
 init:
 	@test -f .env || cp .env.example .env
@@ -40,20 +39,3 @@ sh:
 
 psql:
 	docker compose exec db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
-
-mon-up:
-	$(MON) up --build -d
-
-seed-demo:
-	docker compose exec app php bin/seed-demo
-
-pg-monitoring:
-	$(MON) exec db sh /docker-entrypoint-initdb.d/02-monitoring.sh
-
-mon-check:
-	$(MON) exec prometheus promtool check config /etc/prometheus/prometheus.yml
-	$(MON) exec prometheus promtool test rules /etc/prometheus/tests/note-writes.yml
-	$(MON) exec alertmanager amtool check-config /etc/alertmanager/alertmanager.yml
-
-mon-reload:
-	$(MON) restart prometheus alertmanager grafana

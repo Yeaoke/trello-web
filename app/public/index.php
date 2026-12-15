@@ -13,11 +13,6 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header('X-Frame-Options: DENY');
 
-if ($path === '/notes' && getenv('ENABLE_DEMO_NOTES') === '1' && getenv('APP_ENV') === 'local') {
-    require __DIR__ . '/../resources/legacy/notes.php';
-    return;
-}
-
 if (is_string($path) && str_starts_with($path, '/api/')) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');

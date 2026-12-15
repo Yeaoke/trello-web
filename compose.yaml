@@ -26,11 +26,7 @@ services:
       DB_NAME: ${POSTGRES_DB:-webl}
       DB_USER: ${POSTGRES_USER:-webl}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-webl_dev_password}
-      APP_ENV: ${APP_ENV:-local}
-      APP_KEY: ${APP_KEY:-}
       APP_SECURE_COOKIE: ${APP_SECURE_COOKIE:-0}
-      ENABLE_DEMO_NOTES: ${ENABLE_DEMO_NOTES:-0}
-      DEMO_USER_ID: ${DEMO_USER_ID:-1}
     volumes:
       - sessions:/var/lib/sortix/sessions
     depends_on:

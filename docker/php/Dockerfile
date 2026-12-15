@@ -3,7 +3,6 @@ FROM php:8.5-fpm
 
 RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev unzip libfcgi-bin \
     && docker-php-ext-install pdo_pgsql \
-    && pecl install apcu-5.1.28 && docker-php-ext-enable apcu \
     && rm -rf /var/lib/apt/lists/* /tmp/pear
 
 COPY --from=composer-bin /usr/bin/composer /usr/bin/composer

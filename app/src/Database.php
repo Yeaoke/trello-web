@@ -31,9 +31,6 @@ final class Database {
             ],
         ]);
 
-        $capsule->setAsGlobal();
-        $capsule->bootEloquent();
-
         self::$capsule = $capsule;
 
         return self::$capsule;
